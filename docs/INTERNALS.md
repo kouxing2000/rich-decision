@@ -51,6 +51,11 @@ is `SKILL.md`; this file is for whoever maintains the scripts.
   `background: Canvas; color: CanvasText`. Without that prelude the embedded canvas was
   painted white in dark mode, and the white covered the `background` the page set on the
   iframe element, which is why that rule looked correct and did nothing.
+- An `html` visual's frame is re-measured whenever its content resizes, so a `<details>`
+  opened inside it takes real page space instead of scrolling inside a frame sized at load.
+  Each measurement is taken with the frame reset to its stylesheet height, while the
+  wrapper holds the page's height; the comment at `sizeFrame` names what breaks without
+  each step.
 - `image` and `video` local paths are served through `/asset` by index: only files the spec
   references can be served. Video is served with byte ranges, which WebKit requires before
   it will play anything. `.mov` with PCM audio is verified only in the native window; the

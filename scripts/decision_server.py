@@ -762,7 +762,7 @@ PAGE = r"""<!doctype html>
      AND height, so the preview keeps a readable min-width and SCROLLS (styled bars)
      when the card is narrower, plus an Enlarge button opens it full-size. */
   .visual.visual-html { max-height: none; padding: 0; display: block; background: transparent; position: relative; }
-  .hv-scroll { max-height: 620px; overflow: auto; border-radius: 8px; }
+  .hv-scroll { overflow: auto; border-radius: 8px; }
   .hv-scroll::-webkit-scrollbar { height: 9px; width: 9px; }
   .hv-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
   .hv-scroll::-webkit-scrollbar-track { background: transparent; }
@@ -1339,21 +1339,39 @@ PAGE = r"""<!doctype html>
       .catch(() => { /* offline: keep code fallback */ });
   }
 
-  // html-preview iframes: auto-size to content height (capped, then it scrolls),
-  // wire each Enlarge button to a full-size overlay, and build that overlay once.
+  // html-preview iframes: sized to their content, and re-sized whenever that changes (a
+  // <details> opened inside one, a late font or image); then each Enlarge button is wired
+  // to a full-size overlay, built once.
   if (htmlJobs.length) {
+    // Measured with the frame back at its stylesheet height, never its current one: a
+    // mockup sized in vh or % grows with its frame, so measuring the frame it fills feeds
+    // the result back in and it climbs on every resize. At the reset height the root's
+    // scrollHeight is exact whenever content overflows it (a full-height shell holding tall
+    // content, a dropdown hanging past the body); below it, scrollHeight reports only the
+    // reset height, so the root's box takes over and a short mockup is not padded out. The
+    // wrapper holds its height across the reset: a page shorter for that instant clamps the
+    // scroll position, and a reader at the bottom is thrown up by the whole difference.
     const sizeFrame = f => {
+      const box = f.parentNode;
       try {
-        const d = f.contentDocument;
-        if (d && d.body) f.style.height = Math.min(d.body.scrollHeight + 2, 600) + "px";
-      } catch (e) { /* cross-origin or not ready: keep the default height */ }
+        const root = f.contentDocument.documentElement;
+        box.style.minHeight = box.offsetHeight + "px";
+        f.style.height = "";
+        const overflow = root.scrollHeight > root.clientHeight ? root.scrollHeight : 0;
+        f.style.height = Math.ceil(Math.max(root.getBoundingClientRect().height, overflow)) + "px";
+      } catch (e) { /* a link in the mockup navigated it cross-origin: keep the last height */ }
+      finally { box.style.minHeight = ""; }
     };
     for (const fid of htmlJobs) {
       const f = document.getElementById(fid);
       if (!f) continue;
-      f.addEventListener("load", () => sizeFrame(f));
-      sizeFrame(f);
-      setTimeout(() => sizeFrame(f), 80);
+      // `load` delivers the srcdoc document; the one there before it is about:blank.
+      f.addEventListener("load", () => {
+        sizeFrame(f);
+        try {
+          new ResizeObserver(() => sizeFrame(f)).observe(f.contentDocument.documentElement);
+        } catch (e) { /* no ResizeObserver: the load-time size stands */ }
+      });
     }
     // Full-size overlay (lightbox), created once and reused by every Enlarge button.
     const overlay = document.createElement("div");
