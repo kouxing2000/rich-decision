@@ -324,9 +324,15 @@ render there (the native host has no such limitation).
 ## Exit
 
 If the user closes the window without choosing, the server keeps waiting. Killing it is
-clean: on SIGTERM it reaps its popup and the Chrome fallback's temp profile. The Swift host
-turns SIGTERM into an ordinary `NSApp.terminate`, because the default action kills it
-without telling LaunchServices and leaves a blank "Running in Background" Dock tile.
+clean: on SIGTERM it reaps its popup and the Chrome fallback's temp profile.
+
+The Swift host leaves the Dock (`setActivationPolicy(.prohibited)` in
+`applicationWillTerminate`) before it exits. WebKit's helper processes and view services
+such as Look Up are LaunchServices subordinates of the app and can exit a few ms after it;
+when one outlives it, LaunchServices keeps the app as "exited-with-subordinates" and the
+Dock strands a blank macOS 26+ "Running in Background" tile until a click or the next
+launch of the bundle clears it. A clean `NSApp.terminate` alone does not prevent that. The host turns SIGTERM into an ordinary `NSApp.terminate` so that hook runs
+at all: the default action kills the process without it.
 
 ## README images
 

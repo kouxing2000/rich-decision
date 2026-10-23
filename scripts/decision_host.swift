@@ -82,6 +82,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return true
     }
 
+    /// Leave the Dock before exiting. WebKit's helpers (WebContent, GPU, Networking) and
+    /// any view service such as Look Up are LaunchServices subordinates of this app, and
+    /// they can exit a few ms AFTER it. If one is still registered when this process dies,
+    /// LaunchServices keeps the app as "exited-with-subordinates" and the Dock strands a
+    /// blank macOS 26+ "Running in Background" tile that only a click or the next launch
+    /// of this bundle clears -- even after the last helper is gone. An app that is no
+    /// longer a Dock app when it exits has no tile to strand.
+    func applicationWillTerminate(_ note: Notification) {
+        if !NSApp.setActivationPolicy(.prohibited) {
+            FileHandle.standardError.write(
+                "decision host: could not leave the Dock before exit\n".data(using: .utf8)!)
+        }
+    }
+
     // MARK: - Navigation
 
     /// Hand a URL to the user's real browser -- but only a URL that belongs in a browser.
@@ -378,12 +392,12 @@ let application = NSApplication.shared
 let appDelegate = AppDelegate(url: target)
 application.delegate = appDelegate
 application.setActivationPolicy(.regular)
-// The callers end this process with SIGTERM, whose default action kills it without telling
-// LaunchServices: the app stays registered as "exited-with-subordinates" and the Dock keeps
-// a blank "Running in Background" tile. So the signal asks the main thread for an ordinary
-// NSApp.terminate instead. The handler runs off main so a hung main thread cannot swallow
-// it -- SIGTERM must still end the process, so it falls back to a hard exit, inside
-// decision_server's 5s wait before its SIGKILL.
+// The callers end this process with SIGTERM, whose default action kills it without running
+// applicationWillTerminate -- the hook that takes the app out of the Dock before it exits,
+// so a hard kill strands a blank "Running in Background" tile. So the signal asks the main
+// thread for an ordinary NSApp.terminate instead. The handler runs off main so a hung main
+// thread cannot swallow it -- SIGTERM must still end the process, so it falls back to a hard
+// exit, at the cost of the tile, inside decision_server's 5s wait before its SIGKILL.
 signal(SIGTERM, SIG_IGN)
 let sigtermSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .global())
 sigtermSource.setEventHandler {
