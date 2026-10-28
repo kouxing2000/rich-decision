@@ -140,6 +140,11 @@ Field notes:
 - `id`: optional; defaults to the array index. The result echoes these ids.
 - `summary` / `pros` / `cons` / `preview`: all optional. `preview` renders in a
   monospace box; fenced ```` ``` ```` wrappers are stripped automatically.
+- **A fact a pick rests on is checked before the page is served, and the card says how.**
+  A count, a date or deadline, a cost, or a "never / already / every" in `summary`, `pros`,
+  `cons` or `meta` ends with its source in a few words (`(git log)`, `(store API)`,
+  `(file:line)`), or with `(unverified)`. The reader decides on this page: an unchecked
+  figure here becomes the decision, and a correction afterwards means asking again.
 - `effort` / `complexity` / `value`: optional per-option scores, each `"low"` | `"med"` |
   `"high"` (`"medium"`/`"mid"` and any casing accepted), rendered as a chip row under the
   label. **Qualitative on purpose — never numbers**: `value: 8` fakes measurement and
