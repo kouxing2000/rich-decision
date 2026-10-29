@@ -99,6 +99,12 @@ warranted, use this skill — that instinct is the signal it's designed for.
    server prints the whole result JSON to stdout, and that output is per-task by
    construction, so nothing else on the machine can write it.
 
+   **Then build what was picked.** A chosen card approves its own label and summary, not
+   the goal behind them. When the work turns out to need a different mechanism, a smaller
+   or larger scope, or a write the card did not name, say so and get a yes before building
+   it; reporting it afterwards is not the same answer. The server prints this reminder on
+   stderr just before the result.
+
    **Codex completion:** Keep the turn active until the listener reports the
    answer or the user explicitly cancels or defers the decision; elapsed time is
    not a reason to end it. If stdout is missing, read the printed result path:
@@ -385,6 +391,11 @@ order — and the shared `notes` (`""` if empty):
 | `--no-sound` | off | Don't play the alert sound (macOS) |
 | `--no-lan` | off | Localhost-only — nothing on the network can reach the page |
 | `--lan` | — | No-op, accepted so an old invocation still runs: the LAN listener is the default |
+
+Set the environment variable `RICH_DECISION_RESULT_LOG` to a file path to keep a record of
+every answer: each answered page appends one JSON line (`ts`, the absolute `spec` path, the
+`CLAUDE_CODE_SESSION_ID` when set, and the full `result`, notes included). Unset, nothing is
+written beyond the usual `result.json`.
 
 ### Answering from a phone or tablet — on by default
 

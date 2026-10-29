@@ -2947,7 +2947,21 @@ def main():
         kill_translations()
         httpd.shutdown()
         close_popup(ctx.get("popup"))
-    print(json.dumps(result_holder.get("result", {})))
+    result = result_holder.get("result", {})
+    log = os.environ.get("RICH_DECISION_RESULT_LOG")
+    if log and result:
+        try:
+            with open(os.path.expanduser(log), "a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"ts": time.time(), "spec": os.path.abspath(args.spec),
+                                     "session": os.environ.get("CLAUDE_CODE_SESSION_ID", ""),
+                                     "result": result}, ensure_ascii=False) + "\n")
+        except OSError:
+            pass  # the log serves a later audit; the answer on stdout is what matters now
+    if any(a.get("choice") for a in result.get("answers", [])):
+        print("Build each chosen option as its card describes. If the work needs a different "
+              "mechanism, a different scope, or a write the card did not name, say so and get "
+              "a yes before building it.", file=sys.stderr, flush=True)
+    print(json.dumps(result))
 
 
 if __name__ == "__main__":
