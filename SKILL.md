@@ -155,7 +155,11 @@ Field notes:
   API, `git tag --contains`, the file, the public page. A doc, a note, a memory or an
   earlier page records an earlier moment, so it is cited as one (`(docs/PLAN.md, not
   re-checked)`). The reader decides on this page: an unchecked figure here becomes the
-  decision, and a correction afterwards means asking again.
+  decision, and a correction afterwards means asking again. A fresh-context review of the
+  page's argument, when you run one, comes back before the page is served: served alongside
+  it, the user picks on what the review may overturn. A record (a status file, a JSON data file,
+  notes) is a doc too, so a claim about now that rests on one is re-read live or cited
+  `(<file>, not re-checked)`.
 - `effort` / `complexity` / `value`: optional per-option scores, each `"low"` | `"med"` |
   `"high"` (`"medium"`/`"mid"` and any casing accepted), rendered as a chip row under the
   label. **Qualitative on purpose — never numbers**: `value: 8` fakes measurement and
