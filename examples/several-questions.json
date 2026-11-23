@@ -38,7 +38,6 @@
       "id": "sync",
       "title": "When should it sync?",
       "mode": "multi",
-      "allowNotes": true,
       "options": [
         {
           "id": "write",

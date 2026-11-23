@@ -177,7 +177,7 @@ Field notes:
 - `gloss`: optional one-line gloss in the user's secondary language — see "Languages" below.
 - `allowNotes` (top level): **ignored** — the shared reasoning box is ALWAYS shown, and its
   text comes back as `notes` (`""` if empty). Only the per-question `allowNotes` does
-  anything (see "Multiple questions" below).
+  anything, and only on a lone question (see "Multiple questions" below).
 
 ### Markdown
 
@@ -271,9 +271,9 @@ different languages.
 To ask several related decisions at once (like `AskUserQuestion`'s 1-4 questions),
 replace the top-level `options` with a `questions` array. Each question is its own
 labelled section with an independent grid of option cards, its own `mode`, and its own
-optional `description`. A shared notes box always sits at the bottom. For a note attached to a
-*specific* question (not the shared box), set `allowNotes: true` on that question — it gets
-its own notes field, returned as `answers[i].notes`.
+optional `description`. A shared notes box always sits at the bottom, and every question
+also gets its own notes box, returned as `answers[i].notes`. A page with one question has
+only the shared box unless that question sets `allowNotes: true`.
 
 ```json
 {
@@ -285,7 +285,6 @@ its own notes field, returned as `answers[i].notes`.
       "title": "Pick a local store",
       "description": "Optional per-question intro.",
       "mode": "single",
-      "allowNotes": true,
       "options": [
         { "id": "hive", "label": "Hive", "recommended": true, "pros": ["No native deps"] },
         { "id": "drift", "label": "Drift", "summary": "Relational, queryable" }
@@ -305,8 +304,8 @@ its own notes field, returned as `answers[i].notes`.
 ```
 
 - Each question takes the same fields as a single-question spec: `id` (optional, defaults
-  to `_qN`), `title`, `gloss`, `description`, `mode`, an optional `allowNotes`, and an
-  `options` array with the identical option shape.
+  to `_qN`), `title`, `gloss`, `description`, `mode`, `allowNotes` (meaningful only for a
+  lone question), and an `options` array with the identical option shape.
 - `mode` is **per question**; mix `single` and `multi` freely.
 - The page numbers the sections (`1 / N`).
 - If `questions` is present, the top-level `options`/`mode` are ignored.
@@ -367,7 +366,8 @@ order — and the shared `notes` (`""` if empty):
       "notes": "fine to revisit once web ships" },
     { "id": "sync", "title": "Sync strategy (pick all that apply)",
       "choice": ["push", "pull"],
-      "chosen": [{ "id": "push", "label": "Push on write" }, { "id": "pull", "label": "Pull on open" }] }
+      "chosen": [{ "id": "push", "label": "Push on write" }, { "id": "pull", "label": "Pull on open" }],
+      "notes": "" }
   ],
   "notes": "web support is the decider"
 }
@@ -377,11 +377,13 @@ order — and the shared `notes` (`""` if empty):
   It matters only when reading the result FILE: equal means the answer is yours, a mismatch
   means another run wrote over it. It is not the `?k=` access token, which never lands on
   disk.
-- `choice` is always an array (one element for `single`, zero-or-more for `multi`), and may
-  be **empty** — answers are optional, so the user can confirm with just a `notes` value.
+- `choice` is always an array (at most one element for `single`, zero-or-more for `multi`),
+  and may be **empty** — answers are optional, and a single-select pick clears when clicked
+  again, so an empty `choice` with a note is how the user says none of the options fit.
 - `chosen` pairs each chosen id with its label, for convenience.
-- `answers[i].notes` is present only for questions with `allowNotes: true`. The top-level
-  `notes` is always the shared bottom box.
+- `answers[i].notes` is present for every question on a page with two or more, and for a
+  lone question only with `allowNotes: true`. The top-level `notes` is always the shared
+  bottom box.
 - Option ids and labels stay in the spec's language even when the user read the page
   translated, so a decision made in translation reads back identically.
 - **Back-compat:** for a single-question (top-level `options`) spec, the result ALSO

@@ -48,7 +48,8 @@ Spec JSON shape — multiple questions (like AskUserQuestion, 1-N questions on o
         "gloss": "选本地存储：离线优先的落盘方案",
         "description": "optional per-question intro",
         "mode": "single",             # per-question "single" (default) or "multi"
-        "allowNotes": true,           # add a notes box for THIS question (result.answers[i].notes)
+        "allowNotes": true,           # optional: every question on a 2+ question page already has its
+                                      # own notes box (result.answers[i].notes); this adds one to a lone question
         "options": [ {...}, {...} ]    # same option shape as above
       },
       { "id": "sync", "title": "Sync strategy", "mode": "multi", "options": [ ... ] }
@@ -1160,7 +1161,7 @@ PAGE = r"""<!doctype html>
   const mermaidJobs = [];
   const htmlJobs = [];     // ids of html-preview iframes to auto-size after render
   const selections = {};   // qid -> Set of chosen option ids
-  const qNotes = {};       // qid -> per-question notes <textarea> (only when allowNotes)
+  const qNotes = {};       // qid -> per-question notes <textarea> (2+ questions, or allowNotes)
   const showNumbers = QUESTIONS.length > 1;
 
   // Prepended to every `html` visual's srcdoc. An iframe is its OWN document and does NOT
@@ -1273,8 +1274,8 @@ PAGE = r"""<!doctype html>
     }
     head += glossHtml(q.gloss);
     if (q.description) head += '<div class="q-intro md"' + t(q.description, "b") + ">" + mdBlock(q.description) + "</div>";
-    const qHint = multi ? "Select one or more (optional)" : "Select one (optional)";
-    head += '<p class="q-hint"' + t(qHint, "", multi ? "可多选（均为可选）" : "选择一项（可选）") + ">" + qHint + "</p>";
+    const qHint = multi ? "Select one or more (optional)" : "Select one (optional, click again to clear)";
+    head += '<p class="q-hint"' + t(qHint, "", multi ? "可多选（均为可选）" : "选择一项（可选，再次点击可取消）") + ">" + qHint + "</p>";
     section.innerHTML = head;
 
     const grid = document.createElement("div");
@@ -1302,17 +1303,22 @@ PAGE = r"""<!doctype html>
       card.onclick = (e) => {
         // Playing a video or enlarging a mockup inside the card is not a vote for it.
         if (e.target.closest("video, .hv-expand")) return;
+        // Read before the single-select clear, or clicking the picked card re-picks it and a
+        // single question can never go back to "none of these".
+        const was = sel.has(o.id);
         if (!multi) {                                       // single-select: clear only THIS question
           sel.clear();
           grid.querySelectorAll(".card").forEach(c => c.classList.remove("sel"));
         }
-        if (sel.has(o.id)) { sel.delete(o.id); card.classList.remove("sel"); }
+        if (was) { sel.delete(o.id); card.classList.remove("sel"); }
         else { sel.add(o.id); card.classList.add("sel"); }
       };
       grid.appendChild(card);
     }
     section.appendChild(grid);
-    if (q.allowNotes) {
+    // Every question of a multi-question page gets its own box; a lone question shares the
+    // bottom one unless it opts in. The server gates `notes` on the same rule (index_questions).
+    if (q.allowNotes || QUESTIONS.length > 1) {
       const ta = document.createElement("textarea");
       ta.className = "q-notes";
       ta.placeholder = "Notes for this question (optional)...";
@@ -2410,8 +2416,9 @@ def index_questions(spec):
         for oi, o in enumerate(q.get("options", [])):
             o_id = str(o["id"]) if o.get("id") is not None else str(oi)
             labels[o_id] = o.get("label", o_id)
+        # Same rule as the page: every question of a multi-question page has a notes box.
         qindex[q_id] = {"title": q.get("title"), "labels": labels,
-                        "allow_notes": bool(q.get("allowNotes"))}
+                        "allow_notes": bool(q.get("allowNotes")) or len(questions) > 1}
         order.append(q_id)
     return qindex, order, legacy
 
@@ -2755,7 +2762,7 @@ def build_handler(spec, out_path, result_holder, done_event, assets, ctx, token,
                     ids = a.get("choice", [])
                     chosen = [{"id": cid, "label": labels.get(cid, cid)} for cid in ids]
                     ans = {"id": q_id, "title": qi.get("title"), "choice": ids, "chosen": chosen}
-                    if qi.get("allow_notes"):   # spec opted this question in — gate server-side, not on the client-sent key
+                    if qi.get("allow_notes"):   # the page showed this question a box — gate server-side, not on the client-sent key
                         ans["notes"] = a.get("notes", "")
                     answers.append(ans)
                 result = {"runId": RUN_ID, "answers": answers, "notes": data.get("notes", "")}
