@@ -95,9 +95,11 @@ Ask for it in your own words:
 - *"Explain how the sync layer works, with a diagram."*
 - *"Here are ten feature ideas. Let me triage them."*
 
-The agent also reaches for it on its own whenever a choice carries detail a terminal list
-renders poorly: pros and cons, a snippet, a diagram, three or more options, picking
-several, or several questions at once. A plain one-line question stays in the terminal.
+The agent also reaches for it when completing the request needs the user's selection or
+approval and that choice carries detail a terminal list renders poorly: pros and cons,
+a snippet, a diagram, three or more options, picking several, or related questions.
+Research shortlists, recommendations and links to check stay in chat; generating several
+candidates does not create a required choice. A plain one-line question stays in the terminal.
 
 ### Make it the usual choice
 
@@ -108,6 +110,10 @@ project's `CLAUDE.md` / `AGENTS.md`.
 ```markdown
 ## Asking me to choose
 
+- Use decision mode when completing my request needs my selection or approval, or I
+  explicitly ask for an interactive decision. Deliver research shortlists, recommendations
+  and links to check in chat without adding a selection step or wait. Candidate count
+  changes the presentation of a required decision; it does not create one.
 - Use the `rich-decision` skill, not a numbered list or the built-in question tool,
   whenever a choice carries detail a terminal renders poorly: pros and cons, a code
   snippet, a diagram or mockup, three or more options, picking several, or several

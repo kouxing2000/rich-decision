@@ -1,19 +1,13 @@
 ---
 name: rich-decision
 description: >-
-  Present one or more decisions to the user as a rich HTML page served locally (comparison
-  cards, pros/cons, score chips, code previews, SVG/Mermaid/HTML mockups, multi-select,
-  notes) and capture the choices back into the conversation. Also explainer mode —
-  `sections` of text + diagrams with no options — for visually EXPLAINING an idea; questions
-  come back via notes. STRONGLY PREFER this over AskUserQuestion whenever ANY option carries
-  detail a terminal list renders poorly (pros/cons, a snippet, a diagram, 3+ options,
-  multi-select, several questions at once), AND whenever the turn hands back candidates I
-  generated — next steps, proposed rules, ideas to triage, competing readings of an ambiguous
-  request — even bare one-liners: a numbered list plus "which do you want?" is this skill's job,
-  not chat's. Fall back to AskUserQuestion only for a plain one-line question with label-only
-  options, or when no human is watching the turn (a subagent, or an unattended run). Also use
-  it when asked to set up, configure or integrate rich-decision (the instructions block, the
-  Claude Code question-tool guard, the languages): SETUP.md walks through it.
+  Present detailed decisions that require the user's selection or approval as a local
+  HTML page, and capture their choices. Use for explicit interactive decisions and for
+  authorized work that needs a user pick; rich cards support pros/cons, previews, diagrams,
+  multi-select and related questions. Research shortlists, recommendations and links to
+  check stay in chat without an invented selection step. Explainer sections are available
+  when a diagram or mockup materially helps. A plain one-line required question can use
+  the built-in question tool. Also use for setup/configuration of rich-decision; see SETUP.md.
 allowed-tools: Bash, Write, Read
 ---
 
@@ -31,6 +25,8 @@ instructions block for `CLAUDE.md` / `AGENTS.md`, the Claude Code question-tool 
 languages), read `SETUP.md` in this directory and follow it.
 
 ## When to use this vs. the built-in question tool
+
+Use decision mode when completing the user's request depends on their selection or approval, or they explicitly request an interactive decision. A request for options, recommendations, or links to check is fulfilled by a researched comparison and recommendation in chat; do not add a selection step or wait. Candidate count and per-option detail determine how to present an existing decision, never whether to invent one. Explainer mode remains available when a diagram or mockup materially improves the explanation.
 
 **Reach for this skill** the moment a decision carries detail that a terminal list
 renders poorly. Any one of these is enough — don't wait for all of them:
